@@ -36,6 +36,7 @@ type TransactionRow = {
   total: number;
   cash_received: number;
   change_due: number;
+  is_sample: boolean;
   created_at: string;
 };
 
@@ -71,9 +72,10 @@ export type Database = {
       };
       transactions: {
         Row: TransactionRow;
-        Insert: Omit<TransactionRow, "id" | "created_at"> & {
+        Insert: Omit<TransactionRow, "id" | "created_at" | "is_sample"> & {
           id?: string;
           created_at?: string;
+          is_sample?: boolean;
         };
         Update: never;
         Relationships: [];

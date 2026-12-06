@@ -29,7 +29,7 @@ async function AdminOverviewContent() {
     getStoreProducts({ includeInactive: true }, supabase),
     supabase
       .from("transactions")
-      .select("id,total,created_at,payment_method,payment_status")
+      .select("id,total,created_at,payment_method,payment_status,is_sample")
       .order("created_at", { ascending: false }),
   ]);
 
@@ -42,13 +42,16 @@ async function AdminOverviewContent() {
   const catalogValue = products.reduce((sum, product) => sum + product.price * product.stock, 0);
   const lowStockProducts = products.filter((product) => product.stock > 0 && product.stock <= 5);
   const outOfStockCount = products.filter((product) => product.stock === 0).length;
-  const transactionCount = transactions.length;
-  const demoTransactionCount = transactions.filter((transaction) => isDemoPaymentMethod(transaction.payment_method)).length;
-  const salesTotal = transactions.reduce((sum, transaction) => sum + Number(transaction.total), 0);
+  const nonSampleTransactions = transactions.filter((transaction) => !transaction.is_sample);
+  const sampleTransactionCount = transactions.length - nonSampleTransactions.length;
+  const transactionCount = nonSampleTransactions.length;
+  const demoTransactionCount = nonSampleTransactions.filter((transaction) => isDemoPaymentMethod(transaction.payment_method)).length;
+  const salesTotal = nonSampleTransactions.reduce((sum, transaction) => sum + Number(transaction.total), 0);
+  const latestRecordedTransaction = nonSampleTransactions[0];
   const metrics = [
     { label: "Catalog products", value: products.length.toString(), icon: Package, tone: "mint", note: "Shared with customer checkout" },
     { label: "Units on hand", value: totalUnits.toLocaleString("en-PH"), icon: Boxes, tone: "blue", note: "Across all products" },
-    { label: "Recorded checkouts", value: transactionCount.toLocaleString("en-PH"), icon: ShoppingBasket, tone: "violet", note: `${formatMoney(salesTotal)} paid · ${demoTransactionCount} simulated` },
+    { label: "Recorded checkouts", value: transactionCount.toLocaleString("en-PH"), icon: ShoppingBasket, tone: "violet", note: `${formatMoney(salesTotal)} recorded · ${demoTransactionCount} simulated · ${sampleTransactionCount} sample` },
     { label: "Retail stock value", value: formatMoney(catalogValue), icon: CircleDollarSign, tone: "amber", note: `${categories.size} product categories` },
   ];
 
@@ -129,14 +132,14 @@ async function AdminOverviewContent() {
             </div>
             <span className="admin-coming-soon"><span /> DEMO MODES</span>
           </div>
-          {transactions[0] ? (
+          {latestRecordedTransaction ? (
             <div className="admin-activity-empty">
               <span className="admin-activity-icon"><ClipboardList size={20} /></span>
               <div>
                 <strong>{transactionCount} completed {transactionCount === 1 ? "checkout" : "checkouts"}</strong>
                 <p>
-                  Latest {getPaymentMethodLabel(transactions[0].payment_method)} ·{" "}
-                  {new Date(transactions[0].created_at).toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" })}
+                  Latest {getPaymentMethodLabel(latestRecordedTransaction.payment_method)} ·{" "}
+                  {new Date(latestRecordedTransaction.created_at).toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" })}
                 </p>
               </div>
             </div>
@@ -145,7 +148,7 @@ async function AdminOverviewContent() {
               <span className="admin-activity-icon"><ClipboardList size={20} /></span>
               <div>
                 <strong>No checkouts recorded yet</strong>
-                <p>Demo payments update inventory but do not collect real money.</p>
+                <p>Demo payments update inventory but do not collect real money. {sampleTransactionCount > 0 ? "Sample receipts are listed in Transactions." : ""}</p>
               </div>
             </div>
           )}
