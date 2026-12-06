@@ -40,6 +40,7 @@ export default function Cart({
   onBudgetChange,
   disabled = false,
 }: Props) {
+  const [clearDialogOpen, setClearDialogOpen] = useState(false);
   const [budgetDialogOpen, setBudgetDialogOpen] = useState(false);
   const [budgetDraft, setBudgetDraft] = useState("");
   const [budgetError, setBudgetError] = useState("");
@@ -49,6 +50,11 @@ export default function Cart({
     (sum, item) => sum + item.price * item.quantity,
     0,
   );
+
+  function confirmClearCart() {
+    onClear();
+    setClearDialogOpen(false);
+  }
   const parsedBudget = budget.trim() ? Number(budget) : Number.NaN;
   const normalizedBudget = Math.round(parsedBudget * 100) / 100;
   const budgetTotal = Math.round(total * 100) / 100;
@@ -163,7 +169,9 @@ export default function Cart({
               type="button"
               className="text-button clear-button"
               disabled={disabled}
-              onClick={onClear}
+              aria-haspopup="dialog"
+              aria-expanded={clearDialogOpen}
+              onClick={() => setClearDialogOpen(true)}
             >
               Clear
             </button>
@@ -418,6 +426,66 @@ export default function Cart({
                   </div>
                 </div>
               </form>
+            </section>
+          </div>,
+          document.body,
+        )}
+
+      {clearDialogOpen &&
+        createPortal(
+          <div
+            className="modal-backdrop clear-cart-modal-backdrop"
+            onClick={(event) => {
+              if (event.target === event.currentTarget) {
+                setClearDialogOpen(false);
+              }
+            }}
+          >
+            <section
+              className="payment-dialog clear-cart-dialog"
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="clear-cart-dialog-title"
+              aria-describedby="clear-cart-dialog-description"
+              tabIndex={-1}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") setClearDialogOpen(false);
+              }}
+            >
+              <div className="dialog-heading">
+                <div>
+                  <h2 id="clear-cart-dialog-title">Clear your cart?</h2>
+                  <p id="clear-cart-dialog-description">
+                    This will remove all {itemCount} {itemCount === 1 ? "item" : "items"} worth{" "}
+                    {formatMoney(total)}. This action cannot be undone.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label="Cancel clearing cart"
+                  onClick={() => setClearDialogOpen(false)}
+                >
+                  <X size={20} />
+                </button>
+              </div>
+              <div className="clear-cart-dialog-actions">
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => setClearDialogOpen(false)}
+                >
+                  Keep items
+                </button>
+                <button
+                  type="button"
+                  className="clear-cart-confirm-button"
+                  onClick={confirmClearCart}
+                >
+                  <Trash2 size={16} />
+                  Clear cart
+                </button>
+              </div>
             </section>
           </div>,
           document.body,
