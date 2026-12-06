@@ -42,8 +42,8 @@ export default function Receipt({ receipt, onNewSession }: Props) {
 
         <div className="print-receipt">
           <div className="receipt-store">
-            <h2>MINI MART</h2>
-            <p>SELF-SERVICE CHECKOUT</p>
+            <h2>KWENTA</h2>
+            <p>SMART SHOPPING CART</p>
             <p>DEMO CHECKOUT RECEIPT</p>
           </div>
 

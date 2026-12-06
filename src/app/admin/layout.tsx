@@ -8,8 +8,8 @@ import { isSupabaseConfigured } from "@/src/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: {
-    default: "Admin | Mini Mart",
-    template: "%s | Mini Mart Admin",
+    default: "Admin | Kwenta",
+    template: "%s | Kwenta Admin",
   },
 };
 

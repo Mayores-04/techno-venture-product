@@ -3,7 +3,7 @@ import AdminLoginForm from "@/src/components/admin/AdminLoginForm";
 import { isSupabaseConfigured } from "@/src/lib/supabase/server";
 
 export const metadata: Metadata = {
-  title: "Admin sign in | Mini Mart",
+  title: "Admin sign in | Kwenta",
 };
 
 export default function LoginPage() {

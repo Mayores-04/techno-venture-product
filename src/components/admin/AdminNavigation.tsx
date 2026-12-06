@@ -42,12 +42,12 @@ export default function AdminNavigation({
       </a>
 
       <aside className="admin-sidebar">
-        <Link className="admin-brand" href="/admin" aria-label="Mini Mart admin overview">
+        <Link className="admin-brand" href="/admin" aria-label="Kwenta admin overview">
           <span className="admin-brand-icon">
             <Store size={20} />
           </span>
           <span>
-            <strong>Mini Mart</strong>
+            <strong>Kwenta</strong>
             <small>STORE ADMIN</small>
           </span>
         </Link>
@@ -106,7 +106,7 @@ export default function AdminNavigation({
         </main>
 
         <footer className="admin-footer">
-          <span>Mini Mart admin</span>
+          <span>Kwenta admin</span>
           <span>Store catalog · Inventory · Cash sales</span>
         </footer>
       </div>

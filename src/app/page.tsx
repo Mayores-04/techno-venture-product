@@ -43,6 +43,7 @@ export default function Home() {
   const [screen, setScreen] = useState<Screen>("scan");
   const [scanMode, setScanMode] = useState<ScanMode>("camera");
   const [barcode, setBarcode] = useState("");
+  const [budget, setBudget] = useState("");
   const [products, setProducts] = useState<Product[]>([]);
   const [catalogError, setCatalogError] = useState("");
   const [catalogLoading, setCatalogLoading] = useState(true);
@@ -147,32 +148,33 @@ export default function Home() {
     void audio.play().catch(() => {});
   }
 
-  function addProductToCart(product: Product) {
+  function addProductToCart(product: Product): boolean {
     if (product.stock <= 0) {
       showMessage(`${product.name} is currently unavailable.`, "error");
-      return;
+      return false;
+    }
+
+    const existing = cart.find((item) => item.id === product.id);
+
+    if (existing && existing.quantity >= product.stock) {
+      showMessage("You have reached the available stock for this item.", "error");
+      return false;
     }
 
     checkoutIdRef.current = "";
-    setCart((current) => {
-      const existing = current.find((item) => item.id === product.id);
-
-      if (existing) {
-        if (existing.quantity >= product.stock) {
-          showMessage("You have reached the available stock for this item.", "error");
-          return current;
-        }
-
-        return current.map((item) =>
-          item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item,
-        );
-      }
-
-      return [...current, { ...product, quantity: 1 }];
-    });
+    setCart(
+      existing
+        ? cart.map((item) =>
+            item.id === product.id
+              ? { ...item, quantity: item.quantity + 1 }
+              : item,
+          )
+        : [...cart, { ...product, quantity: 1 }],
+    );
 
     showMessage(`${product.name} added to your cart.`, "success");
     playScanSuccessSound();
+    return true;
   }
 
   function handleScan(value: string) {
@@ -334,6 +336,7 @@ export default function Home() {
   function startNewSession() {
     setCart([]);
     setBarcode("");
+    setBudget("");
     setReceipt(null);
     checkoutIdRef.current = "";
     setStatusMessage(null);
@@ -357,35 +360,30 @@ export default function Home() {
   const renderScanScreen = () => (
     <div className="terminal-grid">
       <section className="terminal-column scanner-column">
-        <div className="scan-mode-control" role="group" aria-label="Barcode entry mode">
-          <button
-            type="button"
-            className={scanMode === "camera" ? "scan-mode-button is-active" : "scan-mode-button"}
-            aria-pressed={scanMode === "camera"}
-            onClick={() => setScanMode("camera")}
-          >
-            <Camera size={18} />
-            Scan Barcode
-          </button>
+        <div className="scan-controls-row">
+          <div className="scan-mode-control" role="group" aria-label="Barcode entry mode">
+            <button
+              type="button"
+              className={scanMode === "camera" ? "scan-mode-button is-active" : "scan-mode-button"}
+              aria-pressed={scanMode === "camera"}
+              aria-label="Scan barcode using the camera"
+              onClick={() => setScanMode("camera")}
+            >
+              <Camera size={16} />
+              Scan
+            </button>
 
-          <button
-            type="button"
-            className={scanMode === "manual" ? "scan-mode-button is-active" : "scan-mode-button"}
-            aria-pressed={scanMode === "manual"}
-            onClick={() => setScanMode("manual")}
-          >
-            <Keyboard size={18} />
-            Enter Barcode Manually
-          </button>
-        </div>
-
-        <div className="scan-heading-row">
-          <div>
-            <p className="section-kicker">SCAN YOUR ITEMS</p>
-            <h2>Ready to scan</h2>
+            <button
+              type="button"
+              className={scanMode === "manual" ? "scan-mode-button is-active" : "scan-mode-button"}
+              aria-pressed={scanMode === "manual"}
+              aria-label="Enter barcode manually"
+              onClick={() => setScanMode("manual")}
+            >
+              <Keyboard size={16} />
+              Enter manually
+            </button>
           </div>
-
-          <span className="scanner-ready-badge">READY TO SCAN</span>
         </div>
 
         {scanMode === "camera" ? (
@@ -408,17 +406,10 @@ export default function Home() {
       </section>
 
       <section className="terminal-column cart-column">
-        <div className="cart-column-heading">
-          <div>
-            <p className="section-kicker">SHOPPING CART</p>
-            <h2>Current items</h2>
-          </div>
-
-          <span className="item-count">{itemCount} items</span>
-        </div>
-
         <Cart
           items={cart}
+          budget={budget}
+          onBudgetChange={setBudget}
           onQuantityChange={changeQuantity}
           onRemove={removeItem}
           onClear={clearCart}
@@ -486,7 +477,8 @@ export default function Home() {
       <div className="terminal-shell">
         <section className="instruction-bar" aria-label="How to use this cart">
           <div className="instruction-bar-heading">
-            <span className="instruction-bar-label">CUSTOMER SELF-CHECKOUT</span>
+            <span className="instruction-bar-label">KWENTA SMART CART</span>
+            <span className="instruction-bar-tagline">Shop smarter. Spend wiser. Check out faster.</span>
             <span className="instruction-bar-demo">DEMO PAYMENT MODES</span>
           </div>
 
@@ -549,12 +541,15 @@ export default function Home() {
             <ProductBrowser
               products={products}
               cartCount={itemCount}
+              onAddToCart={addProductToCart}
             />
           )}
 
           {screen === "cart" && (
             <Cart
               items={cart}
+              budget={budget}
+              onBudgetChange={setBudget}
               onQuantityChange={changeQuantity}
               onRemove={removeItem}
               onClear={clearCart}

@@ -3,9 +3,9 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Mini Mart Self-Checkout",
-    short_name: "Mini Mart",
-    description: "Smart shopping cart self-checkout prototype",
+    name: "Kwenta Smart Cart",
+    short_name: "Kwenta",
+    description: "Track grocery spending and check out smarter with Kwenta.",
     start_url: "/",
     scope: "/",
     display: "standalone",

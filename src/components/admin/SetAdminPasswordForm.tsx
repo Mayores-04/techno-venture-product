@@ -53,7 +53,7 @@ export default function SetAdminPasswordForm() {
     <main className="admin-login-page">
       <section className="admin-login-card">
         <span className="admin-login-icon"><Store size={23} /></span>
-        <div className="admin-eyebrow"><span /> MINI MART ADMIN</div>
+        <div className="admin-eyebrow"><span /> KWENTA ADMIN</div>
         <h1>Set your password</h1>
         <p>Create a new password to finish signing in to your administrator account.</p>
         <form className="admin-login-form" onSubmit={handleSubmit}>

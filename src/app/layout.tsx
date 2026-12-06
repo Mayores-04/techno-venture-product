@@ -2,13 +2,13 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Mini Mart | Self-Checkout",
-  description: "Smart shopping cart self-checkout prototype",
-  applicationName: "Mini Mart Self-Checkout",
+  title: "Kwenta | Smart Shopping Cart",
+  description: "Track your grocery spending, stay within budget, and check out smarter with Kwenta.",
+  applicationName: "Kwenta Smart Cart",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    title: "Mini Mart",
+    title: "Kwenta",
     statusBarStyle: "black-translucent",
   },
 };

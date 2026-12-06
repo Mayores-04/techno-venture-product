@@ -7,9 +7,9 @@ import {
   List,
   PackageOpen,
   PackageSearch,
+  Plus,
   Search,
   ShoppingBag,
-  Tag,
   X,
 } from "lucide-react";
 
@@ -18,6 +18,7 @@ import { formatMoney, type Product } from "@/src/lib/products";
 type ProductBrowserProps = {
   products: Product[];
   cartCount: number;
+  onAddToCart: (product: Product) => boolean;
 };
 
 type ViewMode = "grid" | "list";
@@ -37,8 +38,7 @@ function ProductPlaceholder({
       aria-label={`${product.name} product image placeholder`}
       role="img"
     >
-      <PackageOpen size={large ? 48 : 30} strokeWidth={1.5} />
-      <span>{product.category ?? "Product"}</span>
+      <PackageOpen size={large ? 48 : 24} strokeWidth={1.5} />
     </div>
   );
 }
@@ -46,12 +46,17 @@ function ProductPlaceholder({
 export default function ProductBrowser({
   products,
   cartCount,
+  onAddToCart,
 }: ProductBrowserProps) {
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
   const [availability, setAvailability] = useState<AvailabilityFilter>("all");
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [addFeedback, setAddFeedback] = useState<{
+    text: string;
+    success: boolean;
+  } | null>(null);
 
   const categories = useMemo(
     () => ["All", ...new Set(products.map((product) => product.category ?? "General"))],
@@ -83,6 +88,18 @@ export default function ProductBrowser({
     setQuery("");
     setActiveCategory("All");
     setAvailability("all");
+  }
+
+  function addProduct(product: Product) {
+    const success = onAddToCart(product);
+    setAddFeedback({
+      text: success
+        ? `${product.name} added to your cart.`
+        : `Could not add ${product.name}. Check its stock or available quantity.`,
+      success,
+    });
+
+    return success;
   }
 
   const hasFilters =
@@ -190,6 +207,17 @@ export default function ProductBrowser({
         </div>
       </div>
 
+      {addFeedback && (
+        <p
+          className={`status-message product-action-feedback ${
+            addFeedback.success ? "status-message--success" : "status-message--error"
+          }`}
+          role="status"
+        >
+          {addFeedback.text}
+        </p>
+      )}
+
       <div className="product-results">
         {filteredProducts.length === 0 ? (
           <div className="empty-state compact-empty">
@@ -235,21 +263,30 @@ export default function ProductBrowser({
                       {product.description ?? "Customer product information."}
                     </p>
                   )}
-                  <p className="product-barcode">
-                    {viewMode === "list" && <Tag size={12} />}
-                    {product.barcode}
-                  </p>
 
                   <div className="product-footer">
                     <strong>{formatMoney(product.price)}</strong>
-                    <button
-                      type="button"
-                      className="secondary-button compact-button details-button"
-                      onClick={() => setSelectedProduct(product)}
-                    >
-                      <Eye size={15} />
-                      View details
-                    </button>
+                    <div className="product-actions">
+                      <button
+                        type="button"
+                        className="secondary-button details-button"
+                        aria-label={`View details for ${product.name}`}
+                        title="View details"
+                        onClick={() => setSelectedProduct(product)}
+                      >
+                        <Eye size={17} />
+                      </button>
+                      <button
+                        type="button"
+                        className="primary-button add-product-button"
+                        aria-label={`Add ${product.name} to cart`}
+                        disabled={product.stock <= 0}
+                        onClick={() => addProduct(product)}
+                      >
+                        <Plus size={16} />
+                        <span>Add</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               </article>
@@ -335,10 +372,17 @@ export default function ProductBrowser({
                   )}
                 </dl>
 
-                <p className="catalog-read-only-note">
-                  Products can be added only by scanning or entering a barcode
-                  on the Scan screen.
-                </p>
+                <button
+                  type="button"
+                  className="primary-button add-product-button product-detail-add"
+                  disabled={selectedProduct.stock <= 0}
+                  onClick={() => {
+                    if (addProduct(selectedProduct)) setSelectedProduct(null);
+                  }}
+                >
+                  <Plus size={17} />
+                  <span>Add to cart</span>
+                </button>
               </div>
             </div>
           </section>

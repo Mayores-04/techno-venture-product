@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, RefObject, useEffect } from "react";
-import { Keyboard, ScanBarcode } from "lucide-react";
+import { Delete, Keyboard } from "lucide-react";
 
 type Props = {
   value: string;
@@ -33,55 +33,88 @@ export default function BarcodeInput({
   }
 
   return (
-    <section className="scan-panel">
+    <section className="scan-panel manual-barcode-panel">
       <div className="section-heading">
         <div className="icon-box">
-          <ScanBarcode size={26} />
+          <Keyboard size={22} />
         </div>
 
         <div>
-          <h2>Scan Your Items</h2>
-          <p>Scan the barcode on your product.</p>
+          <h2>Enter barcode</h2>
+          <p>Tap the numbers to add a product.</p>
         </div>
       </div>
 
-      <div className="scanner-status">
-        <span className="status-dot" />
-        Scanner ready
-      </div>
-
       <form onSubmit={handleSubmit} className="barcode-form">
-        <label htmlFor="barcode-input">
-          <Keyboard size={18} />
-          Enter barcode manually
-        </label>
+        <label htmlFor="barcode-input">Product barcode</label>
 
         <div className="barcode-controls">
           <input
             ref={inputRef}
             id="barcode-input"
             type="text"
-            inputMode="numeric"
+            inputMode="none"
             autoComplete="off"
             disabled={disabled}
             value={value}
             onChange={(event) => onChange(event.target.value)}
-            placeholder="Type barcode number"
-            aria-label="Product barcode"
+            placeholder="Barcode will appear here"
+            aria-describedby="barcode-keypad-help"
           />
+        </div>
 
+        <div className="barcode-keypad" role="group" aria-label="Barcode number keypad">
+          {["7", "8", "9", "4", "5", "6", "1", "2", "3"].map((digit) => (
+            <button
+              key={digit}
+              type="button"
+              className="barcode-key"
+              disabled={disabled}
+              aria-label={`Add digit ${digit}`}
+              onClick={() => onChange(`${value}${digit}`)}
+            >
+              {digit}
+            </button>
+          ))}
           <button
-            type="submit"
-            disabled={disabled || !value.trim()}
-            className="primary-button scan-button"
+            type="button"
+            className="barcode-key barcode-key--utility"
+            disabled={disabled || !value}
+            onClick={() => onChange("")}
           >
-            Add Item
+            Clear
+          </button>
+          <button
+            type="button"
+            className="barcode-key"
+            disabled={disabled}
+            aria-label="Add digit 0"
+            onClick={() => onChange(`${value}0`)}
+          >
+            0
+          </button>
+          <button
+            type="button"
+            className="barcode-key barcode-key--utility"
+            disabled={disabled || !value}
+            aria-label="Delete last digit"
+            onClick={() => onChange(value.slice(0, -1))}
+          >
+            <Delete size={21} />
           </button>
         </div>
 
-        <p className="helper-text">
-          Enter a barcode, then press Add Item or Enter.
+        <p id="barcode-keypad-help" className="helper-text">
+          Use the keypad, then tap Add item.
         </p>
+
+        <button
+          type="submit"
+          disabled={disabled || !value.trim()}
+          className="primary-button scan-button"
+        >
+          Add item
+        </button>
       </form>
     </section>
   );

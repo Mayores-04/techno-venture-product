@@ -206,7 +206,7 @@ export default function ProductTable({ products, mode }: ProductTableProps) {
                         <span className="admin-product-icon"><span>{product.name.slice(0, 1)}</span></span>
                         <span className="admin-product-copy">
                           <strong>{product.name}</strong>
-                          <small>{product.brand ?? "Mini Mart"}</small>
+                          <small>{product.brand ?? "Brand not specified"}</small>
                         </span>
                       </div>
                     </td>
