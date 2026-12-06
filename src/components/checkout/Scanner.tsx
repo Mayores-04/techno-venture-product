@@ -9,6 +9,7 @@ type ScannerProps = {
 };
 
 export default function Scanner({ onScan, enabled = true }: ScannerProps) {
+  const cameraRef = useRef<HTMLDivElement>(null);
   const onScanRef = useRef(onScan);
   const lastScanRef = useRef({ value: "", time: 0 });
 
@@ -55,10 +56,23 @@ export default function Scanner({ onScan, enabled = true }: ScannerProps) {
           { facingMode: "environment" },
           {
             fps: 10,
-            qrbox: (width, height) => ({
-              width: Math.floor(Math.min(width * 0.86, 360)),
-              height: Math.floor(Math.min(height * 0.3, 160)),
-            }),
+            qrbox: (width, height) => {
+              const qrbox = {
+                width: Math.floor(Math.min(width * 0.86, 360)),
+                height: Math.floor(Math.min(height * 0.3, 160)),
+              };
+
+              cameraRef.current?.style.setProperty(
+                "--scanner-box-width",
+                `${qrbox.width}px`,
+              );
+              cameraRef.current?.style.setProperty(
+                "--scanner-box-height",
+                `${qrbox.height}px`,
+              );
+
+              return qrbox;
+            },
             aspectRatio: 1.3333,
           },
           (decodedText) => {
@@ -128,7 +142,7 @@ export default function Scanner({ onScan, enabled = true }: ScannerProps) {
         </span>
       </div>
 
-      <div className="scanner-camera">
+      <div ref={cameraRef} className="scanner-camera">
         <div id="self-checkout-reader" className="scanner-reader" />
 
         {status !== "ready" && (

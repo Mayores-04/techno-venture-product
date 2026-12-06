@@ -993,10 +993,10 @@ p {
 .scanner-target {
   position: absolute;
   top: 50%;
-  left: 8%;
-  width: 84%;
-  height: 34%;
-  transform: translateY(-50%);
+  left: 50%;
+  width: var(--scanner-box-width, min(86%, 360px));
+  height: var(--scanner-box-height, min(30%, 160px));
+  transform: translate(-50%, -50%);
   pointer-events: none;
 }
 
@@ -2053,6 +2053,12 @@ p {
     min-height: auto;
   }
 
+  .screen-panel {
+    height: auto;
+    min-height: calc(100dvh - 158px);
+    overflow: visible;
+  }
+
   .product-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -2118,10 +2124,16 @@ p {
     justify-self: center;
   }
 
-  .scanner-camera,
+  .scanner-camera {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    min-height: 0;
+    max-height: min(90dvh, 430px);
+  }
+
   .scanner-reader,
   .scanner-reader video {
-    min-height: 320px;
+    min-height: 0;
   }
 
   .cart-column {
