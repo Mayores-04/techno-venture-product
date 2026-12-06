@@ -131,7 +131,7 @@ export default function Cart({
           disabled={items.length === 0 || disabled}
           onClick={onCheckout}
         >
-          Proceed to Card Payment
+          Choose Payment Method
         </button>
 
         <p className="secure-note">Review your items before continuing.</p>

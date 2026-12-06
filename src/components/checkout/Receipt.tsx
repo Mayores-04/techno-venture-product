@@ -4,12 +4,14 @@ import { CheckCircle2, Printer, RotateCcw } from "lucide-react";
 
 import type { CartItem } from "@/src/lib/products";
 import { formatMoney } from "@/src/lib/products";
+import { getPaymentMethodLabel, type DemoPaymentMethod } from "@/src/lib/payments";
 
 export type ReceiptData = {
   number: string;
   date: string;
   items: CartItem[];
   total: number;
+  paymentMethod: DemoPaymentMethod;
 };
 
 type Props = {
@@ -33,16 +35,16 @@ export default function Receipt({ receipt, onNewSession }: Props) {
         <div className="receipt-success">
           <CheckCircle2 size={48} />
 
-          <h2 id="receipt-title">Payment Successful</h2>
+          <h2 id="receipt-title">Demo Checkout Complete</h2>
 
-          <p>Your demo transaction is complete.</p>
+          <p>This payment was simulated. No money was charged; inventory was updated for the demo.</p>
         </div>
 
         <div className="print-receipt">
           <div className="receipt-store">
             <h2>MINI MART</h2>
             <p>SELF-SERVICE CHECKOUT</p>
-            <p>DEMO RECEIPT</p>
+            <p>DEMO CHECKOUT RECEIPT</p>
           </div>
 
           <div className="receipt-meta">
@@ -82,13 +84,16 @@ export default function Receipt({ receipt, onNewSession }: Props) {
             <strong>{formatMoney(receipt.total)}</strong>
           </div>
 
-          <p className="receipt-payment-status">PAYMENT: DEMO SUCCESS</p>
+          <div className="receipt-total">
+            <span>Payment method</span>
+            <strong>{getPaymentMethodLabel(receipt.paymentMethod)}</strong>
+          </div>
+
+          <p className="receipt-payment-status">SIMULATED · NOT CHARGED</p>
 
           <p className="receipt-footer">Thank you for shopping with us!</p>
 
-          <p className="receipt-disclaimer">
-            This is a demonstration receipt, not proof of a real payment.
-          </p>
+          <p className="receipt-disclaimer">Please keep this receipt for your records.</p>
         </div>
 
         <div className="receipt-actions no-print">

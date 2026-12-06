@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   Camera,
@@ -19,23 +19,33 @@ import PaymentDialog from "@/src/components/checkout/PaymentDialog";
 import ProductBrowser from "@/src/components/checkout/ProductBrowser";
 import Receipt, { type ReceiptData } from "@/src/components/checkout/Receipt";
 import Scanner from "@/src/components/checkout/Scanner";
+import AuthSessionHandler from "@/src/components/admin/AuthSessionHandler";
 import {
-  findProductByBarcode,
   formatMoney,
-  getProducts,
+  normalizeBarcode,
   type CartItem,
   type Product,
 } from "@/src/lib/products";
+import type { DemoPaymentMethod } from "@/src/lib/payments";
 
 const SCAN_COOLDOWN_MS = 1200;
 
 type Screen = "scan" | "products" | "cart" | "checkout" | "payment" | "receipt";
+type TabScreen = Extract<Screen, "scan" | "products" | "cart">;
 type ScanMode = "camera" | "manual";
+
+function getTabScreenFromUrl(): TabScreen {
+  const view = new URLSearchParams(window.location.search).get("view");
+  return view === "products" || view === "cart" ? view : "scan";
+}
 
 export default function Home() {
   const [screen, setScreen] = useState<Screen>("scan");
   const [scanMode, setScanMode] = useState<ScanMode>("camera");
   const [barcode, setBarcode] = useState("");
+  const [products, setProducts] = useState<Product[]>([]);
+  const [catalogError, setCatalogError] = useState("");
+  const [catalogLoading, setCatalogLoading] = useState(true);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [statusMessage, setStatusMessage] = useState<{
     text: string;
@@ -46,8 +56,18 @@ export default function Home() {
   const barcodeRef = useRef<HTMLInputElement>(null);
   const scanSoundRef = useRef<HTMLAudioElement>(null);
   const lastAcceptedScanTimeRef = useRef(0);
+  const checkoutIdRef = useRef("");
 
-  const products = useMemo(() => getProducts(), []);
+  useEffect(() => {
+    function syncScreenFromHistory() {
+      setScreen(getTabScreenFromUrl());
+    }
+
+    syncScreenFromHistory();
+    window.addEventListener("popstate", syncScreenFromHistory);
+    return () => window.removeEventListener("popstate", syncScreenFromHistory);
+  }, []);
+
   const itemCount = useMemo(
     () => cart.reduce((sum, item) => sum + item.quantity, 0),
     [cart],
@@ -57,8 +77,65 @@ export default function Home() {
     [cart],
   );
 
+  useEffect(() => {
+    if (screen !== "scan" && screen !== "products") return;
+
+    let active = true;
+
+    async function loadProducts(showLoading: boolean) {
+      if (showLoading) setCatalogLoading(true);
+      setCatalogError("");
+      try {
+        const response = await fetch("/api/products", { cache: "no-store" });
+        const result = (await response.json()) as { products?: Product[]; error?: string };
+        if (!response.ok || !result.products) {
+          throw new Error(result.error ?? "Could not load products from the store.");
+        }
+        if (active) setProducts(result.products);
+      } catch (error) {
+        if (active) {
+          setCatalogError(error instanceof Error ? error.message : "Could not load products from the store.");
+        }
+      } finally {
+        if (active && showLoading) setCatalogLoading(false);
+      }
+    }
+
+    void loadProducts(products.length === 0);
+    const refreshTimer = window.setInterval(() => {
+      void loadProducts(false);
+    }, 30_000);
+    function refreshWhenVisible() {
+      if (!document.hidden) void loadProducts(false);
+    }
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+
+    return () => {
+      active = false;
+      window.clearInterval(refreshTimer);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [screen, products.length]);
+
   function showMessage(text: string, type: "success" | "error" | "info" = "info") {
     setStatusMessage({ text, type });
+  }
+
+  function navigateToTab(nextScreen: TabScreen) {
+    const url = new URL(window.location.href);
+    const nextView = nextScreen === "scan" ? null : nextScreen;
+
+    if (url.searchParams.get("view") !== nextView) {
+      if (nextView) {
+        url.searchParams.set("view", nextView);
+      } else {
+        url.searchParams.delete("view");
+      }
+
+      window.history.pushState(null, "", `${url.pathname}${url.search}${url.hash}`);
+    }
+
+    setScreen(nextScreen);
   }
 
   function playScanSuccessSound() {
@@ -76,6 +153,7 @@ export default function Home() {
       return;
     }
 
+    checkoutIdRef.current = "";
     setCart((current) => {
       const existing = current.find((item) => item.id === product.id);
 
@@ -102,8 +180,20 @@ export default function Home() {
 
     if (!code || screen === "payment" || Boolean(receipt)) return;
 
-    const product = findProductByBarcode(code);
+    const product = products.find(
+      (item) => normalizeBarcode(item.barcode) === normalizeBarcode(code),
+    );
     setBarcode("");
+
+    if (catalogLoading) {
+      showMessage("The store catalog is still loading. Please try again.", "info");
+      return;
+    }
+
+    if (catalogError) {
+      showMessage(catalogError, "error");
+      return;
+    }
 
     if (!product) {
       showMessage("Barcode not recognized. Please check the item and try again.", "error");
@@ -141,6 +231,7 @@ export default function Home() {
       return;
     }
 
+    checkoutIdRef.current = "";
     setCart((current) =>
       current.map((currentItem) =>
         currentItem.id === id ? { ...currentItem, quantity } : currentItem,
@@ -151,11 +242,13 @@ export default function Home() {
   }
 
   function removeItem(id: number) {
+    checkoutIdRef.current = "";
     setCart((current) => current.filter((item) => item.id !== id));
     setStatusMessage({ text: "Item removed from your cart.", type: "info" });
   }
 
   function clearCart() {
+    checkoutIdRef.current = "";
     setCart([]);
     setStatusMessage({ text: "Cart cleared.", type: "info" });
   }
@@ -170,19 +263,70 @@ export default function Home() {
     setStatusMessage(null);
   }
 
-  function completeDemoPayment() {
-    const receiptNumber = `DEMO-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+  async function completeDemoPayment(paymentMethod: DemoPaymentMethod) {
+    if (!checkoutIdRef.current) {
+      checkoutIdRef.current = crypto.randomUUID();
+    }
+
+    const response = await fetch("/api/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        items: cart.map((item) => ({ barcode: item.barcode, quantity: item.quantity })),
+        paymentMethod,
+        demoPaymentConfirmed: true,
+        checkoutId: checkoutIdRef.current,
+      }),
+    });
+    const result = (await response.json()) as {
+      error?: string;
+      receipt?: {
+        receipt_number: string;
+        created_at: string;
+        payment_method: DemoPaymentMethod;
+        payment_status: string;
+        items: Array<{
+          id: number;
+          barcode: string;
+          name: string;
+          price: number;
+          stock: number;
+          quantity: number;
+        }>;
+        total: number;
+      };
+    };
+
+    if (!response.ok || !result.receipt) {
+      throw new Error(result.error ?? "Demo checkout could not be completed. Please retry.");
+    }
+
+    if (
+      result.receipt.payment_status !== "demo" ||
+      result.receipt.payment_method !== paymentMethod
+    ) {
+      throw new Error("The server returned a different payment result. Please contact store staff.");
+    }
 
     setReceipt({
-      number: receiptNumber,
-      date: new Date().toLocaleString("en-PH", {
+      number: result.receipt.receipt_number,
+      date: new Date(result.receipt.created_at).toLocaleString("en-PH", {
         dateStyle: "medium",
         timeStyle: "short",
       }),
-      items: cart.map((item) => ({ ...item })),
-      total,
+      items: result.receipt.items.map((item) => ({
+        id: item.id,
+        barcode: item.barcode,
+        name: item.name,
+        price: Number(item.price),
+        stock: item.stock,
+        quantity: item.quantity,
+      })),
+      total: Number(result.receipt.total),
+      paymentMethod: result.receipt.payment_method,
     });
     setCart([]);
+    checkoutIdRef.current = "";
     setScreen("receipt");
     setStatusMessage(null);
   }
@@ -191,6 +335,7 @@ export default function Home() {
     setCart([]);
     setBarcode("");
     setReceipt(null);
+    checkoutIdRef.current = "";
     setStatusMessage(null);
     setScreen("scan");
   }
@@ -335,13 +480,14 @@ export default function Home() {
 
   return (
     <main className="checkout-app-shell">
+      <AuthSessionHandler />
       <audio ref={scanSoundRef} src="/scanned_sound.mp3" preload="auto" aria-hidden="true" />
 
       <div className="terminal-shell">
         <section className="instruction-bar" aria-label="How to use this cart">
           <div className="instruction-bar-heading">
-            <span className="instruction-bar-label">HOW TO USE THIS CART</span>
-            <span className="instruction-bar-demo">DEMO MODE</span>
+            <span className="instruction-bar-label">CUSTOMER SELF-CHECKOUT</span>
+            <span className="instruction-bar-demo">DEMO PAYMENT MODES</span>
           </div>
 
           <ol className="instruction-steps">
@@ -367,7 +513,7 @@ export default function Home() {
               {
                 id: "pay",
                 title: "Pay",
-                description: "Confirm and use the terminal.",
+                description: "Choose demo QR or tap card.",
                 icon: <CreditCard size={18} />,
               },
             ].map((step, index) => (
@@ -389,6 +535,14 @@ export default function Home() {
         </section>
 
         <div className="screen-panel">
+          {catalogError && (
+            <p className="status-message status-message--error" role="alert">
+              {catalogError} <a href="/setup">View setup steps</a>
+            </p>
+          )}
+          {catalogLoading && (
+            <p className="status-message" role="status">Connecting to the store catalog...</p>
+          )}
           {screen === "scan" && renderScanScreen()}
 
           {screen === "products" && (
@@ -419,7 +573,7 @@ export default function Home() {
             <button
               type="button"
               className={screen === "scan" ? "checkout-nav-button is-active" : "checkout-nav-button"}
-              onClick={() => setScreen("scan")}
+              onClick={() => navigateToTab("scan")}
             >
               <ScanBarcode size={20} />
               <span>Scan</span>
@@ -428,7 +582,7 @@ export default function Home() {
             <button
               type="button"
               className={screen === "products" ? "checkout-nav-button is-active" : "checkout-nav-button"}
-              onClick={() => setScreen("products")}
+              onClick={() => navigateToTab("products")}
             >
               <Store size={20} />
               <span>Products</span>
@@ -437,7 +591,7 @@ export default function Home() {
             <button
               type="button"
               className={screen === "cart" || screen === "checkout" ? "checkout-nav-button is-active" : "checkout-nav-button"}
-              onClick={() => setScreen("cart")}
+              onClick={() => navigateToTab("cart")}
             >
               <span className="checkout-nav-icon">
                 <ShoppingCart size={20} />
