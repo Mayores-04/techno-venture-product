@@ -11,7 +11,7 @@ import {
 import { Suspense } from "react";
 
 import { formatMoney } from "@/src/lib/products";
-import { getPaymentMethodLabel } from "@/src/lib/payments";
+import { getPaymentMethodLabel, isDemoPaymentMethod } from "@/src/lib/payments";
 import { requireAdminClient } from "@/src/lib/supabase/admin";
 import { getStoreProducts } from "@/src/lib/store";
 
@@ -43,13 +43,12 @@ async function AdminOverviewContent() {
   const lowStockProducts = products.filter((product) => product.stock > 0 && product.stock <= 5);
   const outOfStockCount = products.filter((product) => product.stock === 0).length;
   const transactionCount = transactions.length;
-  const confirmedTransactions = transactions.filter((transaction) => transaction.payment_status === "paid");
-  const demoTransactionCount = transactions.filter((transaction) => transaction.payment_status === "demo").length;
-  const salesTotal = confirmedTransactions.reduce((sum, transaction) => sum + Number(transaction.total), 0);
+  const demoTransactionCount = transactions.filter((transaction) => isDemoPaymentMethod(transaction.payment_method)).length;
+  const salesTotal = transactions.reduce((sum, transaction) => sum + Number(transaction.total), 0);
   const metrics = [
     { label: "Catalog products", value: products.length.toString(), icon: Package, tone: "mint", note: "Shared with customer checkout" },
     { label: "Units on hand", value: totalUnits.toLocaleString("en-PH"), icon: Boxes, tone: "blue", note: "Across all products" },
-    { label: "Recorded checkouts", value: transactionCount.toLocaleString("en-PH"), icon: ShoppingBasket, tone: "violet", note: `${formatMoney(salesTotal)} confirmed · ${demoTransactionCount} simulated` },
+    { label: "Recorded checkouts", value: transactionCount.toLocaleString("en-PH"), icon: ShoppingBasket, tone: "violet", note: `${formatMoney(salesTotal)} paid · ${demoTransactionCount} simulated` },
     { label: "Retail stock value", value: formatMoney(catalogValue), icon: CircleDollarSign, tone: "amber", note: `${categories.size} product categories` },
   ];
 

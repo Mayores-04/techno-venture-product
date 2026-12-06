@@ -990,58 +990,6 @@ p {
   font-weight: 800;
 }
 
-.scanner-target {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: var(--scanner-box-width, min(86%, 360px));
-  height: var(--scanner-box-height, min(30%, 160px));
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-}
-
-.target-corner {
-  position: absolute;
-  width: 26px;
-  height: 26px;
-  border-color: var(--primary);
-  border-style: solid;
-}
-
-.target-corner.top-left {
-  top: 0;
-  left: 0;
-  border-width: 3px 0 0 3px;
-}
-
-.target-corner.top-right {
-  top: 0;
-  right: 0;
-  border-width: 3px 3px 0 0;
-}
-
-.target-corner.bottom-left {
-  bottom: 0;
-  left: 0;
-  border-width: 0 0 3px 3px;
-}
-
-.target-corner.bottom-right {
-  bottom: 0;
-  right: 0;
-  border-width: 0 3px 3px 0;
-}
-
-.scanner-laser {
-  position: absolute;
-  left: 6px;
-  right: 6px;
-  top: 50%;
-  height: 2px;
-  background: var(--primary);
-  box-shadow: 0 0 10px rgba(61, 220, 151, 0.8);
-}
-
 .scanner-instructions {
   display: flex;
   align-items: flex-start;

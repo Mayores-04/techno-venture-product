@@ -284,7 +284,7 @@ export default function Home() {
         receipt_number: string;
         created_at: string;
         payment_method: DemoPaymentMethod;
-        payment_status: string;
+        payment_status: "paid";
         items: Array<{
           id: number;
           barcode: string;
@@ -302,7 +302,7 @@ export default function Home() {
     }
 
     if (
-      result.receipt.payment_status !== "demo" ||
+      result.receipt.payment_status !== "paid" ||
       result.receipt.payment_method !== paymentMethod
     ) {
       throw new Error("The server returned a different payment result. Please contact store staff.");

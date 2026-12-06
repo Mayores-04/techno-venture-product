@@ -32,7 +32,7 @@ type TransactionRow = {
   checkout_request_id: string;
   receipt_number: string;
   payment_method: PaymentMethod;
-  payment_status: "paid" | "demo";
+  payment_status: "paid";
   total: number;
   cash_received: number;
   change_due: number;

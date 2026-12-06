@@ -9,9 +9,9 @@ type ScannerProps = {
 };
 
 export default function Scanner({ onScan, enabled = true }: ScannerProps) {
-  const cameraRef = useRef<HTMLDivElement>(null);
   const onScanRef = useRef(onScan);
   const lastScanRef = useRef({ value: "", time: 0 });
+  const stopPromiseRef = useRef(Promise.resolve());
 
   const [status, setStatus] = useState<"starting" | "ready" | "error">(
     "starting",
@@ -27,13 +27,42 @@ export default function Scanner({ onScan, enabled = true }: ScannerProps) {
       return;
     }
 
+    let resizeTimeout: ReturnType<typeof setTimeout> | null = null;
+    const handleResize = () => {
+      if (resizeTimeout) {
+        clearTimeout(resizeTimeout);
+      }
+
+      resizeTimeout = setTimeout(() => {
+        setRetryKey((key) => key + 1);
+      }, 250);
+    };
+
+    window.addEventListener("resize", handleResize);
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      if (resizeTimeout) {
+        clearTimeout(resizeTimeout);
+      }
+    };
+  }, [enabled]);
+
+  useEffect(() => {
+    if (!enabled) {
+      return;
+    }
+
     let cancelled = false;
     let scanner: import("html5-qrcode").Html5Qrcode | null = null;
+    let startPromise: Promise<void> | null = null;
 
     async function startCamera() {
       setStatus("starting");
 
       try {
+        await stopPromiseRef.current;
+        if (cancelled) return;
+
         const { Html5Qrcode, Html5QrcodeSupportedFormats } =
           await import("html5-qrcode");
 
@@ -56,23 +85,10 @@ export default function Scanner({ onScan, enabled = true }: ScannerProps) {
           { facingMode: "environment" },
           {
             fps: 10,
-            qrbox: (width, height) => {
-              const qrbox = {
-                width: Math.floor(Math.min(width * 0.86, 360)),
-                height: Math.floor(Math.min(height * 0.3, 160)),
-              };
-
-              cameraRef.current?.style.setProperty(
-                "--scanner-box-width",
-                `${qrbox.width}px`,
-              );
-              cameraRef.current?.style.setProperty(
-                "--scanner-box-height",
-                `${qrbox.height}px`,
-              );
-
-              return qrbox;
-            },
+            qrbox: (width, height) => ({
+              width: Math.floor(Math.min(width * 0.86, 360)),
+              height: Math.floor(Math.min(height * 0.3, 160)),
+            }),
             aspectRatio: 1.3333,
           },
           (decodedText) => {
@@ -106,20 +122,23 @@ export default function Scanner({ onScan, enabled = true }: ScannerProps) {
       }
     }
 
-    void startCamera();
+    startPromise = startCamera();
+    void startPromise;
 
     return () => {
       cancelled = true;
 
       if (scanner) {
         const currentScanner = scanner;
-
-        void currentScanner
-          .stop()
-          .catch(() => {})
-          .finally(() => {
-            currentScanner.clear();
-          });
+        stopPromiseRef.current = (async () => {
+          await startPromise;
+          if (currentScanner.isScanning) {
+            await currentScanner.stop();
+          }
+          currentScanner.clear();
+        })().catch((error) => {
+          console.error("Could not stop camera scanner cleanly:", error);
+        });
       }
     };
   }, [enabled, retryKey]);
@@ -142,7 +161,7 @@ export default function Scanner({ onScan, enabled = true }: ScannerProps) {
         </span>
       </div>
 
-      <div ref={cameraRef} className="scanner-camera">
+      <div className="scanner-camera">
         <div id="self-checkout-reader" className="scanner-reader" />
 
         {status !== "ready" && (
@@ -168,16 +187,6 @@ export default function Scanner({ onScan, enabled = true }: ScannerProps) {
                 </button>
               </>
             )}
-          </div>
-        )}
-
-        {status === "ready" && (
-          <div className="scanner-target" aria-hidden="true">
-            <span className="target-corner top-left" />
-            <span className="target-corner top-right" />
-            <span className="target-corner bottom-left" />
-            <span className="target-corner bottom-right" />
-            <span className="scanner-laser" />
           </div>
         )}
       </div>

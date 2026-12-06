@@ -4,7 +4,7 @@ import { ArrowRight, ClipboardList, CreditCard, Database, ShoppingBag } from "lu
 import { Suspense } from "react";
 
 import { formatMoney } from "@/src/lib/products";
-import { getPaymentMethodLabel } from "@/src/lib/payments";
+import { getPaymentMethodLabel, isDemoPaymentMethod } from "@/src/lib/payments";
 import { requireAdminClient } from "@/src/lib/supabase/admin";
 
 export const metadata: Metadata = {
@@ -43,10 +43,8 @@ async function TransactionsContent() {
     throw new Error(`Could not load transaction details: ${itemsError.message}`);
   }
 
-  const salesTotal = transactions
-    .filter((transaction) => transaction.payment_status === "paid")
-    .reduce((sum, transaction) => sum + Number(transaction.total), 0);
-  const demoTransactionCount = transactions.filter((transaction) => transaction.payment_status === "demo").length;
+  const salesTotal = transactions.reduce((sum, transaction) => sum + Number(transaction.total), 0);
+  const demoTransactionCount = transactions.filter((transaction) => isDemoPaymentMethod(transaction.payment_method)).length;
 
   return (
     <div className="admin-page">
@@ -54,14 +52,14 @@ async function TransactionsContent() {
         <div>
           <div className="admin-eyebrow"><span /> SALES ACTIVITY</div>
           <h1>Transactions</h1>
-          <p>Confirmed and simulated payment activity from customer checkout.</p>
+          <p>Completed cash and simulated demo payments from customer checkout.</p>
         </div>
         <span className="admin-data-tag"><CreditCard size={15} /> Demo payment modes</span>
       </section>
 
       <section className="admin-mini-stats" aria-label="Sales summary">
         <div className="admin-mini-stat"><span className="admin-mini-stat-icon is-violet"><ClipboardList size={17} /></span><span><small>Recorded checkouts</small><strong>{transactions.length}</strong></span></div>
-        <div className="admin-mini-stat"><span className="admin-mini-stat-icon is-mint"><CreditCard size={17} /></span><span><small>Confirmed payments</small><strong>{formatMoney(salesTotal)}</strong></span></div>
+        <div className="admin-mini-stat"><span className="admin-mini-stat-icon is-mint"><CreditCard size={17} /></span><span><small>Paid sales</small><strong>{formatMoney(salesTotal)}</strong></span></div>
         <div className="admin-mini-stat"><span className="admin-mini-stat-icon is-blue"><Database size={17} /></span><span><small>Demo checkouts</small><strong>{demoTransactionCount}</strong></span></div>
       </section>
 
@@ -100,9 +98,9 @@ async function TransactionsContent() {
                       </td>
                       <td className="admin-price">{formatMoney(Number(transaction.total))}</td>
                       <td>
-                        <span className={`admin-stock-badge ${transaction.payment_status === "demo" ? "is-warning" : "is-in"}`}>
+                        <span className="admin-stock-badge is-in">
                           <span className="admin-stock-badge-dot" />
-                          {transaction.payment_status === "demo" ? "Demo · Not charged" : "Paid"}
+                          Paid
                         </span>
                         <span className="admin-transaction-method">
                           {getPaymentMethodLabel(transaction.payment_method)}
@@ -126,7 +124,7 @@ async function TransactionsContent() {
           <span className="admin-empty-icon"><ClipboardList size={26} /></span>
           <span className="admin-section-kicker">NO CHECKOUTS YET</span>
           <h2>Completed customer checkouts will appear here</h2>
-          <p>Each checkout records its payment method and updates inventory. Simulated demo payments are clearly marked and are not real money collected.</p>
+          <p>Each completed checkout is marked paid and updates inventory. Demo payment modes simulate success and do not collect real money.</p>
           <div className="admin-empty-detail-grid">
             <div><CreditCard size={17} /><span>Payment method recorded</span></div>
             <div><Database size={17} /><span>Saved to the shared store database</span></div>
