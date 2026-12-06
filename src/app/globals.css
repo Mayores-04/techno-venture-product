@@ -105,6 +105,13 @@ p {
   overflow: hidden;
 }
 
+.screen-panel--checkout {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  -webkit-overflow-scrolling: touch;
+}
+
 .instruction-bar {
   display: flex;
   align-items: center;
@@ -1832,6 +1839,33 @@ p {
   display: grid;
   gap: 10px;
   margin-top: 18px;
+}
+
+.clear-cart-modal-backdrop {
+  z-index: 50;
+}
+
+.clear-cart-dialog-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.clear-cart-dialog-actions > button {
+  min-height: 44px;
+}
+
+.clear-cart-confirm-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid rgba(255, 123, 123, 0.38);
+  border-radius: 12px;
+  background: rgba(255, 123, 123, 0.14);
+  color: #ffb1b1;
+  font-weight: 800;
 }
 
 .checkout-item-row {

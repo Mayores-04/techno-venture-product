@@ -526,7 +526,7 @@ export default function Home() {
           </ol>
         </section>
 
-        <div className="screen-panel">
+        <div className={screen === "checkout" ? "screen-panel screen-panel--checkout" : "screen-panel"}>
           {catalogError && (
             <p className="status-message status-message--error" role="alert">
               {catalogError} <a href="/setup">View setup steps</a>
