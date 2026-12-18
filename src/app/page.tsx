@@ -88,14 +88,23 @@ export default function Home() {
       setCatalogError("");
       try {
         const response = await fetch("/api/products", { cache: "no-store" });
-        const result = (await response.json()) as { products?: Product[]; error?: string };
+        const result = (await response.json()) as {
+          products?: Product[];
+          error?: string;
+        };
         if (!response.ok || !result.products) {
-          throw new Error(result.error ?? "Could not load products from the store.");
+          throw new Error(
+            result.error ?? "Could not load products from the store.",
+          );
         }
         if (active) setProducts(result.products);
       } catch (error) {
         if (active) {
-          setCatalogError(error instanceof Error ? error.message : "Could not load products from the store.");
+          setCatalogError(
+            error instanceof Error
+              ? error.message
+              : "Could not load products from the store.",
+          );
         }
       } finally {
         if (active && showLoading) setCatalogLoading(false);
@@ -118,7 +127,10 @@ export default function Home() {
     };
   }, [screen, products.length]);
 
-  function showMessage(text: string, type: "success" | "error" | "info" = "info") {
+  function showMessage(
+    text: string,
+    type: "success" | "error" | "info" = "info",
+  ) {
     setStatusMessage({ text, type });
   }
 
@@ -133,7 +145,11 @@ export default function Home() {
         url.searchParams.delete("view");
       }
 
-      window.history.pushState(null, "", `${url.pathname}${url.search}${url.hash}`);
+      window.history.pushState(
+        null,
+        "",
+        `${url.pathname}${url.search}${url.hash}`,
+      );
     }
 
     setScreen(nextScreen);
@@ -157,7 +173,10 @@ export default function Home() {
     const existing = cart.find((item) => item.id === product.id);
 
     if (existing && existing.quantity >= product.stock) {
-      showMessage("You have reached the available stock for this item.", "error");
+      showMessage(
+        "You have reached the available stock for this item.",
+        "error",
+      );
       return false;
     }
 
@@ -188,7 +207,10 @@ export default function Home() {
     setBarcode("");
 
     if (catalogLoading) {
-      showMessage("The store catalog is still loading. Please try again.", "info");
+      showMessage(
+        "The store catalog is still loading. Please try again.",
+        "info",
+      );
       return;
     }
 
@@ -198,7 +220,10 @@ export default function Home() {
     }
 
     if (!product) {
-      showMessage("Barcode not recognized. Please check the item and try again.", "error");
+      showMessage(
+        "Barcode not recognized. Please check the item and try again.",
+        "error",
+      );
       return;
     }
 
@@ -257,7 +282,10 @@ export default function Home() {
 
   function proceedToCheckout() {
     if (cart.length === 0) {
-      showMessage("Add at least one item before continuing to checkout.", "error");
+      showMessage(
+        "Add at least one item before continuing to checkout.",
+        "error",
+      );
       return;
     }
 
@@ -274,7 +302,10 @@ export default function Home() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        items: cart.map((item) => ({ barcode: item.barcode, quantity: item.quantity })),
+        items: cart.map((item) => ({
+          barcode: item.barcode,
+          quantity: item.quantity,
+        })),
         paymentMethod,
         demoPaymentConfirmed: true,
         checkoutId: checkoutIdRef.current,
@@ -300,14 +331,18 @@ export default function Home() {
     };
 
     if (!response.ok || !result.receipt) {
-      throw new Error(result.error ?? "Demo checkout could not be completed. Please retry.");
+      throw new Error(
+        result.error ?? "Demo checkout could not be completed. Please retry.",
+      );
     }
 
     if (
       result.receipt.payment_status !== "paid" ||
       result.receipt.payment_method !== paymentMethod
     ) {
-      throw new Error("The server returned a different payment result. Please contact store staff.");
+      throw new Error(
+        "The server returned a different payment result. Please contact store staff.",
+      );
     }
 
     setReceipt({
@@ -345,7 +380,10 @@ export default function Home() {
 
   function handlePaymentClose() {
     setScreen("cart");
-    setStatusMessage({ text: "Payment cancelled. Your cart has been preserved.", type: "info" });
+    setStatusMessage({
+      text: "Payment cancelled. Your cart has been preserved.",
+      type: "info",
+    });
   }
 
   const activeInstructionStep =
@@ -361,10 +399,18 @@ export default function Home() {
     <div className="terminal-grid">
       <section className="terminal-column scanner-column">
         <div className="scan-controls-row">
-          <div className="scan-mode-control" role="group" aria-label="Barcode entry mode">
+          <div
+            className="scan-mode-control"
+            role="group"
+            aria-label="Barcode entry mode"
+          >
             <button
               type="button"
-              className={scanMode === "camera" ? "scan-mode-button is-active" : "scan-mode-button"}
+              className={
+                scanMode === "camera"
+                  ? "scan-mode-button is-active"
+                  : "scan-mode-button"
+              }
               aria-pressed={scanMode === "camera"}
               aria-label="Scan barcode using the camera"
               onClick={() => setScanMode("camera")}
@@ -375,7 +421,11 @@ export default function Home() {
 
             <button
               type="button"
-              className={scanMode === "manual" ? "scan-mode-button is-active" : "scan-mode-button"}
+              className={
+                scanMode === "manual"
+                  ? "scan-mode-button is-active"
+                  : "scan-mode-button"
+              }
               aria-pressed={scanMode === "manual"}
               aria-label="Enter barcode manually"
               onClick={() => setScanMode("manual")}
@@ -399,7 +449,10 @@ export default function Home() {
         )}
 
         {statusMessage && (
-          <p role="status" className={`status-message status-message--${statusMessage.type}`}>
+          <p
+            role="status"
+            className={`status-message status-message--${statusMessage.type}`}
+          >
             {statusMessage.text}
           </p>
         )}
@@ -457,12 +510,20 @@ export default function Home() {
       </div>
 
       <div className="checkout-actions">
-        <button type="button" className="secondary-button" onClick={() => setScreen("cart")}>
+        <button
+          type="button"
+          className="secondary-button"
+          onClick={() => setScreen("cart")}
+        >
           <ArrowLeft size={16} />
           Back to cart
         </button>
 
-        <button type="button" className="primary-button" onClick={() => setScreen("payment")}>
+        <button
+          type="button"
+          className="primary-button"
+          onClick={() => setScreen("payment")}
+        >
           Confirm and continue
         </button>
       </div>
@@ -472,13 +533,20 @@ export default function Home() {
   return (
     <main className="checkout-app-shell">
       <AuthSessionHandler />
-      <audio ref={scanSoundRef} src="/scanned_sound.mp3" preload="auto" aria-hidden="true" />
+      <audio
+        ref={scanSoundRef}
+        src="/scanned_sound.mp3"
+        preload="auto"
+        aria-hidden="true"
+      />
 
       <div className="terminal-shell">
         <section className="instruction-bar" aria-label="How to use this cart">
           <div className="instruction-bar-heading">
             <span className="instruction-bar-label">KWENTA SMART CART</span>
-            <span className="instruction-bar-tagline">Shop smarter. Spend wiser. Check out faster.</span>
+            <span className="instruction-bar-tagline">
+              Shop smarter. Spend wiser. Check out faster.
+            </span>
             <span className="instruction-bar-demo">DEMO PAYMENT MODES</span>
           </div>
 
@@ -511,7 +579,11 @@ export default function Home() {
             ].map((step, index) => (
               <li
                 key={step.id}
-                className={step.id === activeInstructionStep ? "instruction-step is-active" : "instruction-step"}
+                className={
+                  step.id === activeInstructionStep
+                    ? "instruction-step is-active"
+                    : "instruction-step"
+                }
               >
                 <span className="instruction-step-marker">
                   <span>{index + 1}</span>
@@ -526,14 +598,22 @@ export default function Home() {
           </ol>
         </section>
 
-        <div className={screen === "checkout" ? "screen-panel screen-panel--checkout" : "screen-panel"}>
+        <div
+          className={
+            screen === "checkout"
+              ? "screen-panel screen-panel--checkout"
+              : "screen-panel"
+          }
+        >
           {catalogError && (
             <p className="status-message status-message--error" role="alert">
               {catalogError} <a href="/setup">View setup steps</a>
             </p>
           )}
           {catalogLoading && (
-            <p className="status-message" role="status">Connecting to the store catalog...</p>
+            <p className="status-message" role="status">
+              Connecting to the store catalog...
+            </p>
           )}
           {screen === "scan" && renderScanScreen()}
 
@@ -560,14 +640,20 @@ export default function Home() {
 
           {screen === "checkout" && renderCheckoutScreen()}
 
-          {screen === "receipt" && receipt && <Receipt receipt={receipt} onNewSession={startNewSession} />}
+          {screen === "receipt" && receipt && (
+            <Receipt receipt={receipt} onNewSession={startNewSession} />
+          )}
         </div>
 
         {!receipt && screen !== "payment" && (
           <nav className="checkout-nav" aria-label="Smart checkout navigation">
             <button
               type="button"
-              className={screen === "scan" ? "checkout-nav-button is-active" : "checkout-nav-button"}
+              className={
+                screen === "scan"
+                  ? "checkout-nav-button is-active"
+                  : "checkout-nav-button"
+              }
               onClick={() => navigateToTab("scan")}
             >
               <ScanBarcode size={20} />
@@ -576,7 +662,11 @@ export default function Home() {
 
             <button
               type="button"
-              className={screen === "products" ? "checkout-nav-button is-active" : "checkout-nav-button"}
+              className={
+                screen === "products"
+                  ? "checkout-nav-button is-active"
+                  : "checkout-nav-button"
+              }
               onClick={() => navigateToTab("products")}
             >
               <Store size={20} />
@@ -585,7 +675,11 @@ export default function Home() {
 
             <button
               type="button"
-              className={screen === "cart" || screen === "checkout" ? "checkout-nav-button is-active" : "checkout-nav-button"}
+              className={
+                screen === "cart" || screen === "checkout"
+                  ? "checkout-nav-button is-active"
+                  : "checkout-nav-button"
+              }
               onClick={() => navigateToTab("cart")}
             >
               <span className="checkout-nav-icon">
@@ -599,7 +693,11 @@ export default function Home() {
       </div>
 
       {screen === "payment" && (
-        <PaymentDialog total={total} onSuccess={completeDemoPayment} onClose={handlePaymentClose} />
+        <PaymentDialog
+          total={total}
+          onSuccess={completeDemoPayment}
+          onClose={handlePaymentClose}
+        />
       )}
     </main>
   );
